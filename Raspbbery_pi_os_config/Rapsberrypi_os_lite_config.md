@@ -249,6 +249,71 @@ sudo systemctl start fallback-hotspot.service
 •	If Wi-Fi is already working, you’ll see “[OK] Connected…” and no hotspot startup.
 •	If offline, after ~60 seconds it will start DashHotspot.
 
+## Configure Time Synchronization
+
+The Raspberry Pi does not have a hardware real-time clock (RTC), so it needs to synchronize time over the network. Without proper time synchronization, you may encounter errors like "Release file is not valid yet" when running `sudo apt update`.
+
+### Enable and configure systemd-timesyncd
+
+First, ensure systemd-timesyncd is enabled and running:
+
+```bash
+sudo systemctl enable systemd-timesyncd.service
+sudo systemctl start systemd-timesyncd.service
+```
+
+### Wait for time synchronization before running apt commands
+
+After connecting to WiFi (either to a network or starting the hotspot), wait for time to synchronize before running any `apt` commands:
+
+```bash
+# Wait for time synchronization (timeout after 30 seconds)
+timeout=30
+echo "Waiting for time synchronization..."
+for i in $(seq 1 $timeout); do
+    if timedatectl status | grep -q "System clock synchronized: yes"; then
+        echo "Time synchronized successfully!"
+        break
+    fi
+    if [ $i -eq $timeout ]; then
+        echo "Warning: Time sync timeout. Attempting to continue anyway..."
+    fi
+    sleep 1
+done
+
+# Verify current time
+date
+```
+
+### Troubleshooting time sync issues
+
+If you encounter APT errors about release files not being valid:
+
+1. Check if time is synchronized:
+```bash
+timedatectl status
+```
+
+Look for `System clock synchronized: yes` and verify the date/time is correct.
+
+2. If time is not synchronized, check systemd-timesyncd status:
+```bash
+sudo systemctl status systemd-timesyncd.service
+```
+
+3. If needed, manually trigger time sync:
+```bash
+sudo systemctl restart systemd-timesyncd.service
+```
+
+4. As a last resort, if you have no internet connectivity, you can temporarily set the time manually:
+```bash
+# Set time manually (example: January 21, 2025, 14:00:00)
+sudo date -s "2025-01-21 14:00:00"
+```
+
+**Note:** Manual time setting is only a temporary workaround. The system will sync to the correct time once internet connectivity is restored.
+
 
 
 
@@ -257,7 +322,13 @@ sudo systemctl start fallback-hotspot.service
 
 ## Configure Python
 
-Install pip: `sudo apt-get install python3-pip`
+**Important:** Before running any apt commands, ensure time is synchronized (see "Configure Time Synchronization" section above).
+
+Install pip:
+
+```bash
+sudo apt-get install python3-pip
+```
 
 Now run `echo 'export PIP_BREAK_SYSTEM_PACKAGES=1' >> ~/.bashrc` and `source ~/.bashrc`
 
@@ -291,7 +362,11 @@ WantedBy=multi-user.target
 
 ## CAN setup
 
-Run `sudo apt update && sudo apt upgrade`  
+Before running apt commands, ensure time is synchronized (see "Configure Time Synchronization" section above). Then run:
+
+```bash
+sudo apt update && sudo apt upgrade
+```  
 
 Add to /boot/firmware/config.txt:
 `dtoverlay=mcp251xfd,oscillator=20000000,interrupt=25`
