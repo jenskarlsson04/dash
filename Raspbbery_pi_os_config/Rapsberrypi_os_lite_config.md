@@ -277,6 +277,7 @@ for i in $(seq 1 $timeout); do
     fi
     if [ $i -eq $timeout ]; then
         echo "Warning: Time sync timeout. Attempting to continue anyway..."
+        break
     fi
     sleep 1
 done
@@ -308,8 +309,9 @@ sudo systemctl restart systemd-timesyncd.service
 
 4. As a last resort, if you have no internet connectivity, you can temporarily set the time manually:
 ```bash
-# Set time manually (example: January 21, 2025, 14:00:00)
-sudo date -s "2025-01-21 14:00:00"
+# Set time manually (replace with current date and time)
+sudo date -s "YYYY-MM-DD HH:MM:SS"
+# Example: sudo date -s "2025-01-21 14:00:00"
 ```
 
 **Note:** Manual time setting is only a temporary workaround. The system will sync to the correct time once internet connectivity is restored.
